@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --color-navy-50: #eef2fa;
+  --color-navy-100: #d9e2f3;
+  --color-navy-200: #b3c3e4;
+  --color-navy-500: #3a5ba8;
+  --color-navy-700: #173a84;
+  --color-navy-800: #12306e;
+  --color-navy-900: #0b1f4b;
+  --color-navy-950: #071433;
+  --color-brand-50: #fff4ec;
+  --color-brand-100: #ffe4d1;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-700: #c2410c;
+  --color-canvas: #f5f6f9;
+  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-glow: glow 1.6s ease-in-out 4;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); }
+  50% { box-shadow: 0 0 0 10px rgb(34 197 94 / 0.35); }
+}
+
+html { color-scheme: light; }
+body { background: var(--color-canvas); color: #0f172a; -webkit-tap-highlight-color: transparent; }
+button, [role="button"], a { touch-action: manipulation; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+input, select, textarea { font-size: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

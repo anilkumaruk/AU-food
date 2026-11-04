@@ -1,0 +1,202 @@
+[
+ {
+  "slug": "masala-dosa",
+  "page": "https://en.wikipedia.org/wiki/Masala_dosa",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Masala_Dosa_2023.jpg/3840px-Masala_Dosa_2023.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "idli-vada",
+  "page": "https://en.wikipedia.org/wiki/Idli",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/1/11/Idli_Sambar.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "medu-vada",
+  "page": "https://en.wikipedia.org/wiki/Medu_vada",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Medu_Vada.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "filter-coffee",
+  "page": "https://en.wikipedia.org/wiki/Indian_filter_coffee",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Filter_kaapi.JPG/3840px-Filter_kaapi.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "upma",
+  "page": "https://en.wikipedia.org/wiki/Upma",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/A_photo_of_Upma.jpg/3840px-A_photo_of_Upma.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "uttapam",
+  "page": "https://en.wikipedia.org/wiki/Uttapam",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Mini_Uttappam.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "pongal",
+  "page": "https://en.wikipedia.org/wiki/Pongal_(dish)",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/2/21/Ven_pongal_with_sambar_and_chutney.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "lemon-rice",
+  "page": "https://en.wikipedia.org/wiki/Chitranna",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Chitranna_and_Payasa.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "veg-thali",
+  "page": "https://en.wikipedia.org/wiki/Thali",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/4/49/Vegetarian_Curry.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "paneer-butter",
+  "page": "https://en.wikipedia.org/wiki/Paneer_makhani",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Paneer_Makhani_Veggie.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "dal-makhani",
+  "page": "https://en.wikipedia.org/wiki/Dal_makhani",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/6/69/Punjabi_style_Dal_Makhani.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "gulab-jamun",
+  "page": "https://en.wikipedia.org/wiki/Gulab_jamun",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Gulab-jamun-wallpaper-1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "lassi",
+  "page": "https://en.wikipedia.org/wiki/Lassi",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Salt_lassi.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "pizza",
+  "page": "https://en.wikipedia.org/wiki/Pizza",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Pizza-3007395.jpg/3840px-Pizza-3007395.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "chai",
+  "page": "https://en.wikipedia.org/wiki/Masala_chai",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/8/89/Chai_In_Sakora.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "brownie",
+  "page": "https://en.wikipedia.org/wiki/Chocolate_brownie",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/6/68/Chocolatebrownie.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "lemonade",
+  "page": "https://en.wikipedia.org/wiki/Lemonade",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/1/10/Lemonade_-_27682817724.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "momos",
+  "page": "https://en.wikipedia.org/wiki/Momo_(food)",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Momo_nepal.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "spring-roll",
+  "page": "https://en.wikipedia.org/wiki/Spring_roll",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Spring_Rolls_%283357696061%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "chole-bhature",
+  "page": "https://en.wikipedia.org/wiki/Chole_bhature",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Chole_Bhature_from_Nagpur.JPG/3840px-Chole_Bhature_from_Nagpur.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "rajma",
+  "page": "https://en.wikipedia.org/wiki/Rajma",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/3/37/Rajma_Masala_%2832081557778%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "aloo-paratha",
+  "page": "https://en.wikipedia.org/wiki/Paratha",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Triangle_paratha_%28cropped%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "biryani",
+  "page": "https://en.wikipedia.org/wiki/Hyderabadi_biryani",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Hyderabadi_Chicken_Biryani.jpg/3840px-Hyderabadi_Chicken_Biryani.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "burger",
+  "page": "https://en.wikipedia.org/wiki/Hamburger",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/RedDot_Burger.jpg/3840px-RedDot_Burger.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "veg-burger",
+  "page": "https://en.wikipedia.org/wiki/Veggie_burger",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/%D7%94%D7%9E%D7%91%D7%95%D7%A8%D7%92%D7%A8_%D7%98%D7%91%D7%A2%D7%95%D7%A0%D7%99.jpg/3840px-%D7%94%D7%9E%D7%91%D7%95%D7%A8%D7%92%D7%A8_%D7%98%D7%91%D7%A2%D7%95%D7%A0%D7%99.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "fries",
+  "page": "https://en.wikipedia.org/wiki/French_fries",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/8/83/French_Fries.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "sandwich",
+  "page": "https://en.wikipedia.org/wiki/Club_sandwich",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Club_sandwich_at_Caf%C3%A9_Picnic.jpg/3840px-Club_sandwich_at_Caf%C3%A9_Picnic.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "kathi-roll",
+  "page": "https://en.wikipedia.org/wiki/Kati_roll",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kolkata_Rolls.jpg/3840px-Kolkata_Rolls.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "samosa",
+  "page": "https://en.wikipedia.org/wiki/Samosa",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Samosas%2C_snack_food_at_Wikipedia%27s_16th_Birthday_celebration_in_Chittagong_%2801%29.jpg/3840px-Samosas%2C_snack_food_at_Wikipedia%27s_16th_Birthday_celebration_in_Chittagong_%2801%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "vada-pav",
+  "page": "https://en.wikipedia.org/wiki/Vada_pav",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Vada_Pav-Indian_street_food.JPG/3840px-Vada_Pav-Indian_street_food.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "maggi",
+  "page": "https://en.wikipedia.org/wiki/Instant_noodles",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/7/73/Mama_instant_noodle_block.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "fried-rice",
+  "page": "https://en.wikipedia.org/wiki/Fried_rice",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg/3840px-Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "manchurian",
+  "page": "https://en.wikipedia.org/wiki/Manchurian_(dish)",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Chicken_Manchurian_%28Hyderabad_Style%29_%2811960049916%29.jpg/3840px-Chicken_Manchurian_%28Hyderabad_Style%29_%2811960049916%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "chilli-chicken",
+  "page": "https://en.wikipedia.org/wiki/Chilli_chicken",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Chicken_Chilli.JPG/3840px-Chicken_Chilli.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "chicken-65",
+  "page": "https://en.wikipedia.org/wiki/Chicken_65",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Chicken_65.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "hakka-noodles",
+  "page": "https://en.wikipedia.org/wiki/Chow_mein",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Homemade_Chow_mein_with_shrimps_and_meat_with_a_choy_and_Choung.jpg/3840px-Homemade_Chow_mein_with_shrimps_and_meat_with_a_choy_and_Choung.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "puff",
+  "page": "https://en.wikipedia.org/wiki/Curry_puff",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Karipap_Daging.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "omelette",
+  "page": "https://en.wikipedia.org/wiki/Spanish_omelette",
+  "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Tortilla_de_patata_-_San_Sebasti%C3%A1n.jpg/3840px-Tortilla_de_patata_-_San_Sebasti%C3%A1n.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "slug": "cold-coffee",
+  "page": "https://en.wikipedia.org/wiki/Frapp%C3%A9_coffee",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/7/73/Cafe-frape-glas-holztisch-unscharf.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "slug": "pasta",
+  "page": "https://en.wikipedia.org/wiki/Penne_alla_vodka",
+  "src": "https://upload.wikimedia.org/wikipedia/commons/8/82/PenneAllaVodka.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ }
+]
