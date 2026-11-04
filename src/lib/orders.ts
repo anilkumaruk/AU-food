@@ -5,6 +5,7 @@ import { publish } from "./events";
 import { ApiError } from "./http";
 import { addMinutes, hhmmToMinutes, istDateKey, istMinutes } from "./time";
 import type { Canteen, Cart, FoodItem, Order, OrderLine, OrderStatus, Payment, Role, User } from "./types";
+import { paymentProvider, upiPayee } from "./upi";
 
 
 export const ACTIVE_STATUSES: OrderStatus[] = ["placed", "accepted", "preparing", "ready"];
@@ -22,6 +23,12 @@ export const STATUS_COPY: Record<OrderStatus, { title: string; body: string }> =
   refund_pending: { title: "Refund pending", body: "Your refund is being processed." },
   refunded: { title: "Refund completed", body: "Your money is on its way back to you." },
 };
+
+/** True while a direct UPI payment for the order has been reported and is waiting for staff. */
+function reportedUpi(orderId: string) {
+  const latest = [...db().payments].reverse().find((p) => p.orderId === orderId);
+  return latest?.provider === "upi" && latest.status === "submitted";
+}
 
 // ---------------------------------------------------------------- canteen availability
 
@@ -133,11 +140,13 @@ export function createPendingOrder(user: User, pickup: string): Order {
     }
   }
 
-  if (!canteen.paytm) throw new ApiError(409, `${canteen.name} hasn't connected its Paytm account yet.`, "NO_PAYTM");
+  if (paymentProvider() === "paytm" && !canteen.paytm) throw new ApiError(409, `${canteen.name} hasn't connected its Paytm account yet.`, "NO_PAYTM");
+  if (paymentProvider() === "upi" && !upiPayee()) throw new ApiError(409, "UPI payments aren't set up yet.", "NO_UPI");
 
   // Only one unpaid checkout per customer. If an older one is paid after all, it is refunded automatically.
+  // A UPI payment the student has already reported is never abandoned: staff still have to check it.
   for (const old of store.orders) {
-    if (old.customerId === user.id && old.status === "payment_pending") {
+    if (old.customerId === user.id && old.status === "payment_pending" && !reportedUpi(old.id)) {
       setStatus(old, "cancelled", { note: "Replaced by a newer checkout" });
     }
   }
@@ -245,7 +254,9 @@ export function staffTransition(user: User, orderId: string, action: StaffAction
 export function customerCancel(user: User, orderId: string) {
   const order = db().orders.find((o) => o.id === orderId && o.customerId === user.id);
   if (!order) throw new ApiError(404, "Order not found.");
-  if (order.status === "payment_pending") {
+  if (order.status === "payment_pending" && reportedUpi(order.id)) {
+    throw new ApiError(409, "Your payment is being checked. You can cancel once it has been confirmed.", "BAD_TRANSITION");
+  } else if (order.status === "payment_pending") {
     setStatus(order, "cancelled", { by: user.name, note: "Cancelled before payment" });
   } else if (order.status === "placed") {
     order.cancelReason = "Cancelled by customer before the kitchen accepted";
@@ -310,12 +321,12 @@ export function processRefund(user: User, refundId: string) {
 // ---------------------------------------------------------------- payment confirmation
 
 /** Turns a checkout into a real order. Called only from settlePayment, once Paytm has confirmed the money. */
-export function confirmPaidOrder(order: Order, payment: Payment) {
+export function confirmPaidOrder(order: Order, payment: Payment, opts: { keepCart?: boolean } = {}) {
   const store = db();
   const canteen = store.canteens.find((c) => c.id === order.canteenId)!;
   order.token = nextToken(canteen, order.dateKey);
   order.placedAt = payment.capturedAt ?? new Date().toISOString();
-  if (store.carts[order.customerId]?.canteenId === order.canteenId) delete store.carts[order.customerId];
+  if (!opts.keepCart && store.carts[order.customerId]?.canteenId === order.canteenId) delete store.carts[order.customerId];
   for (const line of order.lines) {
     const item = store.items.find((i) => i.id === line.itemId);
     if (item) item.soldCount += line.qty;
@@ -389,7 +400,8 @@ export function sweepExpired() {
   const cutoff = Date.now() - store.settings.paymentWindowMinutes * 60_000;
   for (const order of store.orders) {
     // A payment Paytm confirms after this point is refunded automatically (see settlePayment).
-    if (order.status === "payment_pending" && new Date(order.createdAt).getTime() < cutoff) {
+    // A reported UPI payment waits for staff however long that takes, so real money is never orphaned.
+    if (order.status === "payment_pending" && !reportedUpi(order.id) && new Date(order.createdAt).getTime() < cutoff) {
       setStatus(order, "cancelled", { note: "Payment window expired" });
     }
   }

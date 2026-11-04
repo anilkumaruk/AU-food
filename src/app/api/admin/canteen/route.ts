@@ -5,6 +5,7 @@ import { publish } from "@/lib/events";
 import { ApiError, route } from "@/lib/http";
 import { merchantCreds, merchantRecord, paytmEnv } from "@/lib/paytm/config";
 import type { Canteen } from "@/lib/types";
+import { paymentProvider, upiPayee } from "@/lib/upi";
 import { canteenView } from "@/lib/views";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
@@ -36,7 +37,10 @@ function paytmView(canteen: Canteen) {
   };
 }
 
-const settingsView = (canteen: Canteen) => ({ ...canteenView(canteen), paused: canteen.paused, suspended: canteen.suspended, paytm: paytmView(canteen) });
+const settingsView = (canteen: Canteen) => ({
+  ...canteenView(canteen), paused: canteen.paused, suspended: canteen.suspended, paytm: paytmView(canteen),
+  payments: { provider: paymentProvider(), upiId: upiPayee()?.id ?? null, payeeName: upiPayee()?.name ?? null },
+});
 
 async function mine() {
   const user = await requireUser("admin");

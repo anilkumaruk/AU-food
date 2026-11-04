@@ -5,7 +5,8 @@ import { db, save } from "@/lib/db";
 import { publish } from "@/lib/events";
 import { ApiError, rateLimit, route } from "@/lib/http";
 import { ACTIVE_STATUSES, customerCancel, qrDataUrl, sweepExpired } from "@/lib/orders";
-import { latestPayment, payOrder, refreshPayment } from "@/lib/payments";
+import { latestPayment, payOrder, refreshPayment, submitUpiReference } from "@/lib/payments";
+import { upiPayee } from "@/lib/upi";
 import { paytmEnv, publicBaseUrl } from "@/lib/paytm/config";
 import { orderView } from "@/lib/views";
 
@@ -32,7 +33,12 @@ export const GET = route<{ id: string }>(async (req, { id }) => {
     // The simulated UPI app is a page on this site; a real Paytm link is already a full upi:// URL.
     const origin = publicBaseUrl() ?? `${req.headers.get("x-forwarded-proto") ?? "http"}://${req.headers.get("host")}`;
     const absolute = link?.startsWith("/") ? origin + link : link;
+    const upi = payment?.provider === "upi" ? upiPayee() : null;
     pay = {
+      mode: payment?.provider ?? "paytm",
+      upiId: upi?.id ?? null,
+      payeeName: upi?.name ?? null,
+      demo: process.env.UPI_DEMO === "true",
       deepLink: link ?? null,
       qr: absolute ? await QRCode.toDataURL(absolute, { width: 420, margin: 1, color: { dark: "#0b1f4b", light: "#ffffff" } }) : null,
       expiresAt: new Date(new Date(order.createdAt).getTime() + store.settings.paymentWindowMinutes * 60_000).toISOString(),
@@ -51,6 +57,7 @@ export const GET = route<{ id: string }>(async (req, { id }) => {
 const schema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("cancel") }),
   z.object({ op: z.literal("pay") }),
+  z.object({ op: z.literal("utr"), utr: z.string().trim().max(24) }),
   z.object({ op: z.literal("review"), rating: z.number().int().min(1).max(5), comment: z.string().trim().max(300).optional() }),
   z.object({ op: z.literal("complaint"), subject: z.string().trim().min(3, "Add a short subject").max(100), message: z.string().trim().min(5, "Tell us what went wrong").max(1000) }),
 ]);
@@ -60,6 +67,7 @@ export const POST = route<{ id: string }>(async (req, { id }) => {
   rateLimit(req, "order-action", 20, 60_000, user.id);
   const body = schema.parse(await req.json());
   if (body.op === "cancel") return orderView(customerCancel(user, id));
+  if (body.op === "utr") return submitUpiReference(user, id, body.utr.replace(/\s/g, ""));
   if (body.op === "pay") {
     const payment = await payOrder(user.id, id);
     return { deepLink: payment.deepLink };

@@ -51,7 +51,7 @@ export function orderView(o: Order) {
     pickupAt: o.pickupAt, prepMinutes: o.prepMinutes, createdAt: o.createdAt, placedAt: o.placedAt, readyAt: o.readyAt, collectedAt: o.collectedAt,
     collectMethod: o.collectMethod, rejectReason: o.rejectReason, cancelReason: o.cancelReason, history: o.history,
     canteen: canteen ? { name: canteen.name, slug: canteen.slug, image: canteen.image } : null,
-    payment: payment ? { status: payment.status, method: payment.method, gatewayPaymentId: payment.gatewayPaymentId, gatewayOrderId: payment.gatewayOrderId, utr: payment.utr, capturedAt: payment.capturedAt, failureReason: payment.failureReason } : null,
+    payment: payment ? { provider: payment.provider, status: payment.status, method: payment.method, submittedAt: payment.submittedAt, gatewayPaymentId: payment.gatewayPaymentId, gatewayOrderId: payment.gatewayOrderId, utr: payment.utr, capturedAt: payment.capturedAt, failureReason: payment.failureReason } : null,
   };
 }
 

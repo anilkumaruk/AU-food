@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Camera, CameraOff, Check, CheckCircle2, BellRing, ImageUp, PackageCheck, Printer, Search, X, XCircle } from "lucide-react";
 import { decodeQrFile, QrScanner } from "@/components/QrScanner";
+import { PaymentChecks } from "@/components/PaymentChecks";
 import { StaffHeader } from "@/components/StaffHeader";
 import { Button, Card, Empty, ErrorNote, Spinner, StatusBadge, VegMark, inputClass } from "@/components/ui";
 import { api, chime, clock, inr, useData } from "@/lib/client";
@@ -94,9 +95,10 @@ export default function CounterPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <StaffHeader surface="counter" title={`${data.canteen?.name} Counter`} subtitle={`${incoming.length} new · ${ready.length} waiting · ${collectedToday} collected today`} />
+      <StaffHeader surface="counter" title={`${data.canteen?.name} Counter`} subtitle={`${data.toVerify?.length ? `${data.toVerify.length} to check · ` : ""}${incoming.length} new · ${ready.length} waiting · ${collectedToday} collected today`} />
       <div className="mx-auto grid max-w-6xl gap-4 p-4 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-4">
+          <PaymentChecks items={data.toVerify ?? []} onDone={reload} />
           <Card className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-bold whitespace-nowrap text-navy-900">Scan pickup code</h2>

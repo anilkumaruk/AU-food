@@ -9,9 +9,9 @@ import { CheckCircle2, QrCode, Smartphone, Timer } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 // On localhost the laptop's own address isn't reachable from a phone, so offer its Wi-Fi address.
-function phoneUrl(host: string) {
+function phoneUrl(host: string, proto: string) {
   const [name, port] = host.split(":");
-  if (name !== "localhost" && name !== "127.0.0.1") return `http://${host}`;
+  if (name !== "localhost" && name !== "127.0.0.1") return `${proto}://${host}`;
   for (const list of Object.values(os.networkInterfaces())) {
     for (const net of list ?? []) {
       if (net.family === "IPv4" && !net.internal) return `http://${net.address}${port ? `:${port}` : ""}`;
@@ -27,8 +27,9 @@ const STEPS = [
 ];
 
 export default async function Landing() {
-  const host = (await headers()).get("host") ?? "localhost:3000";
-  const url = phoneUrl(host);
+  const h = await headers();
+  const host = h.get("host") ?? "localhost:3000";
+  const url = phoneUrl(host, h.get("x-forwarded-proto") ?? "http");
   const proto = (await headers()).get("x-forwarded-proto");
   const target = url && proto === "https" ? url.replace("http://", "https://") : url;
   const qr = target ? await QRCode.toDataURL(`${target}/api/auth/demo?as=student`, { width: 220, margin: 1, color: { dark: "#0b1f4b", light: "#ffffff" } }) : null;

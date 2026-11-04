@@ -162,16 +162,25 @@ export interface Order {
   history: OrderEvent[];
 }
 
-export type PaymentStatus = "created" | "captured" | "failed" | "refunded";
+// "submitted": direct UPI only. The student says they paid and gave the UPI reference; staff haven't checked it yet.
+export type PaymentStatus = "created" | "submitted" | "captured" | "failed" | "refunded";
+
+/** "upi": paid straight to a UPI ID (free, staff confirm). "paytm": Paytm gateway (confirmed automatically). */
+export type PaymentProvider = "upi" | "paytm";
 
 /** One attempt to pay an order through Paytm. A retry after a failure is a new attempt with a new Paytm order ID. */
 export interface Payment {
   id: string;
   orderId: string;
+  provider: PaymentProvider;
   /** The ORDERID sent to Paytm. */
   gatewayOrderId: string;
-  /** The canteen MID the attempt was started with. Every Paytm reply must carry the same one. */
+  /** Paytm only: the canteen MID the attempt was started with. Every Paytm reply must carry the same one. */
   mid: string;
+  /** Direct UPI only: the UPI ID the student was asked to pay. */
+  payeeUpiId?: string;
+  submittedAt?: string;
+  verifiedBy?: string;
   /** Paytm's TXNID. */
   gatewayPaymentId?: string;
   /** The bank reference (Paytm's BANKTXNID), which is the UPI UTR. */
@@ -183,7 +192,7 @@ export interface Payment {
   /** Set when Paytm reported a different amount. Such an attempt can never be marked paid. */
   amountMismatch?: boolean;
   deepLink?: string;
-  confirmedVia?: "webhook" | "status_check" | "callback";
+  confirmedVia?: "webhook" | "status_check" | "callback" | "staff";
   lastCheckedAt?: string;
   createdAt: string;
   capturedAt?: string;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { PauseCircle, PlayCircle } from "lucide-react";
 import { AdminOrderList } from "@/components/AdminOrders";
+import { PaymentChecks } from "@/components/PaymentChecks";
 import { Button, Card, ErrorNote, Spinner, Stat } from "@/components/ui";
 import { api, inr, useData } from "@/lib/client";
 
@@ -25,6 +26,8 @@ export default function AdminDashboard() {
           {paused ? <PlayCircle className="h-4 w-4" aria-hidden /> : <PauseCircle className="h-4 w-4" aria-hidden />}{paused ? "Resume orders" : "Pause new orders"}
         </Button>
       </div>
+
+      <PaymentChecks items={data.toVerify ?? []} onDone={reload} />
 
       <section aria-label="Today" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat tone="accent" label="Today's revenue" value={inr(s.revenue)} hint={`${s.itemsSold} items sold`} />

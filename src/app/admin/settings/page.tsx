@@ -50,7 +50,14 @@ export default function AdminSettings() {
           }}
         >Save changes</Button>
       </Card>
-      <Card className="space-y-3 p-5">
+      {data.payments?.provider === "upi" && (
+        <Card className="space-y-2 p-5">
+          <h2 className="font-bold text-navy-900">UPI payments</h2>
+          <p className="text-sm text-slate-600">Students pay <span className="font-mono font-semibold text-navy-900">{data.payments.upiId}</span> ({data.payments.payeeName}) directly from their UPI app, with no gateway fees. Confirm each payment under <b>Check UPI payments</b> on the dashboard or counter once you see the money arrive.</p>
+          <p className="text-xs text-slate-500">This UPI ID is set by AU Food in the server settings.</p>
+        </Card>
+      )}
+      {data.payments?.provider !== "upi" && <Card className="space-y-3 p-5">
         <div>
           <h2 className="font-bold text-navy-900">Paytm payments</h2>
           <p className="mt-1 text-sm text-slate-600">Students pay by UPI through your own Paytm merchant account, so the money settles straight to your bank. Copy them from the API Keys page of your Paytm dashboard. Every change is logged.</p>
@@ -81,7 +88,7 @@ export default function AdminSettings() {
           }}
         >Save Paytm details</Button>
         <p className="text-xs text-slate-500">In the Paytm dashboard, set the Payment Status webhook to <span className="font-mono">{"<your AU Food address>"}/api/payments/paytm/webhook</span>.</p>
-      </Card>
+      </Card>}
       <Card className="p-5">
         <h2 className="font-bold text-navy-900">Token display screen</h2>
         <p className="mt-1 text-sm text-slate-600">Open this link on the TV outside your canteen.</p>

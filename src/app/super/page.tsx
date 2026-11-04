@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Activity, Building2, CreditCard, HandCoins, LayoutDashboard, MessageSquareWarning, Receipt, RotateCcw, Settings, Users, Zap } from "lucide-react";
+import { PaymentChecks } from "@/components/PaymentChecks";
 import { ReportPanels } from "@/components/ReportPanels";
 import { SettlementReport } from "@/components/Settlements";
 import { StaffHeader } from "@/components/StaffHeader";
@@ -246,12 +247,14 @@ function Orders() {
 }
 
 function Payments() {
-  const { data, error } = useSection("payments");
+  const { data, error, reload } = useSection("payments");
   if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   const s = data.summary;
-  const tone: Record<string, string> = { captured: "text-green-800", failed: "text-red-800", refunded: "text-slate-600", created: "text-amber-900" };
+  const tone: Record<string, string> = { captured: "text-green-800", failed: "text-red-800", refunded: "text-slate-600", created: "text-amber-900", submitted: "text-amber-900" };
   return (
     <div className="space-y-4">
+      {data.provider === "upi" && <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">Direct UPI: students pay <span className="font-mono font-semibold">{data.upiId}</span> with no gateway fees. Confirm each payment below once you see it in the UPI app.</p>}
+      <PaymentChecks items={data.toVerify ?? []} onDone={reload} showCanteen />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat tone="accent" label="₹5 fees collected" value={inr(s.fees)} />
         <Stat label="Captured payments" value={inr(s.captured)} />
@@ -266,7 +269,7 @@ function Payments() {
               <td className="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{p.gatewayOrderId}</td>
               <td className="max-w-40 truncate px-4 py-2.5 font-mono text-xs">{p.gatewayPaymentId ?? "—"}</td>
               <td className="px-4 py-2.5">{p.canteen}</td>
-              <td className={`px-4 py-2.5 font-semibold capitalize ${tone[p.status]}`} title={p.failureReason}>{p.status === "created" ? "waiting" : p.status}{p.amountMismatch ? " · amount mismatch" : ""}</td>
+              <td className={`px-4 py-2.5 font-semibold capitalize ${tone[p.status]}`} title={p.failureReason}>{p.status === "created" ? "waiting" : p.status === "submitted" ? "to check" : p.status}{p.amountMismatch ? " · amount mismatch" : ""}</td>
               <td className="px-4 py-2.5 text-right tabular-nums">{inr(p.subtotal ?? 0)}</td>
               <td className="px-4 py-2.5 text-right tabular-nums">{inr(p.fee ?? 0)}</td>
               <td className="px-4 py-2.5 whitespace-nowrap text-slate-600">{dateTime(p.createdAt)}</td>

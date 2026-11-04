@@ -2,8 +2,13 @@ import crypto from "node:crypto";
 import type { Canteen, Category, CustomGroup, Db, Secrets, FoodItem, Order, OrderLine, OrderStatus, Payment, Refund, Review, User } from "./types";
 import { addMinutes, daysAgo, istDateKey, istMinutes } from "./time";
 import { seedMerchant } from "./paytm/config";
+import { paymentProvider, upiPayee } from "./upi";
 
-const uid = () => crypto.randomUUID();
+// Sample-data IDs come from a counter, so every server copy that seeds on the same day builds the same
+// menus and history. On Vercel several copies can run at once, and a cart made on one must check out on another.
+let seedKey = "";
+let seedSeq = 0;
+const uid = () => stableId(`${seedKey}:${seedSeq++}`);
 
 const spice = (): CustomGroup => ({
   id: uid(),
@@ -161,6 +166,8 @@ function stableId(key: string) {
 
 export function buildSeed(version: number, previousSecrets?: Secrets): Db {
   const now = new Date();
+  seedKey = `seed:${version}:${istDateKey(now)}`;
+  seedSeq = 0;
   // One hash shared by the demo accounts: scrypt per account would slow first boot for no benefit here.
   const salt = crypto.randomBytes(16).toString("hex");
   const passwordHash = `${salt}:${crypto.scryptSync("demo1234", salt, 32).toString("hex")}`;
@@ -264,7 +271,7 @@ export function buildSeed(version: number, previousSecrets?: Secrets): Db {
     const readyAt = addMinutes(placedAt, canteen.prepMinutes);
     const order: Order = {
       id: uid(),
-      number: `AUF-${dateKey.replaceAll("-", "").slice(2)}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+      number: `AUF-${dateKey.replaceAll("-", "").slice(2)}-${Math.floor(rand() * 0xffffff).toString(16).padStart(6, "0").toUpperCase()}`,
       canteenId: canteen.id, customerId: customer.id, customerName: customer.name, status, lines, subtotal, fee,
       total: subtotal + fee, token: `${canteen.tokenPrefix}${seq}`, dateKey, pickupAt: addMinutes(placedAt, canteen.prepMinutes + 5).toISOString(),
       prepMinutes: canteen.prepMinutes, createdAt: at, placedAt: at,
@@ -283,7 +290,7 @@ export function buildSeed(version: number, previousSecrets?: Secrets): Db {
     }
     db.orders.push(order);
     const payment: Payment = {
-      id: uid(), orderId: order.id, gatewayOrderId: `${order.number}-1`, mid: canteen.paytm?.mid ?? "SAMPLE",
+      id: uid(), orderId: order.id, provider: paymentProvider(), gatewayOrderId: `${order.number}-1`, mid: canteen.paytm?.mid ?? "", payeeUpiId: upiPayee()?.id,
       amountPaise: order.total * 100, status: "captured", method: "upi", createdAt: at, capturedAt: at, confirmedVia: "webhook",
       gatewayPaymentId: `2026${String(Math.floor(rand() * 1e15)).padStart(15, "0")}`,
       utr: String(600000000000 + Math.floor(rand() * 399999999999)),

@@ -9,6 +9,7 @@
     "start": "next start -H 0.0.0.0",
     "reset": "node -e \"require('fs').rmSync('data/db.json',{force:true});console.log('Demo data will be re-seeded on next start')\"",
     "test:e2e": "node tests/e2e.mjs",
+    "test:upi": "node tests/upi.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

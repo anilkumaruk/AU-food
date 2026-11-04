@@ -4,8 +4,9 @@ import type { AuditLog, Db } from "./types";
 import { buildSeed } from "./seed";
 import { istDateKey } from "./time";
 
-const DB_VERSION = 4;
-const DB_FILE = process.env.AUF_DB_FILE ?? path.join(process.cwd(), "data", "db.json");
+const DB_VERSION = 5;
+// Vercel can only write to /tmp, and each server copy has its own. Fine for a demo; real use needs a shared database.
+const DB_FILE = process.env.AUF_DB_FILE ?? (process.env.VERCEL ? "/tmp/aufood-db.json" : path.join(process.cwd(), "data", "db.json"));
 
 const g = globalThis as unknown as { __aufDb?: Db; __aufTimer?: NodeJS.Timeout };
 

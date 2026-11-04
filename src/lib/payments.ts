@@ -5,7 +5,8 @@ import { ApiError } from "./http";
 import { confirmPaidOrder, openRefund, sweepExpired } from "./orders";
 import { initiateTransaction, logPayment, PaytmError, processUpiIntent, transactionStatus, verifyChecksum, type PaytmTxnResult } from "./paytm/api";
 import { merchantCreds, paytmEnv, pollSeconds, publicBaseUrl } from "./paytm/config";
-import type { Order, Payment } from "./types";
+import type { Order, Payment, User } from "./types";
+import { paymentProvider, upiLink, upiPayee } from "./upi";
 
 const rupees = (paise: number) => (paise / 100).toFixed(2);
 
@@ -15,8 +16,25 @@ export const latestPayment = (orderId: string) => [...db().payments].reverse().f
 
 const starting = new Set<string>();
 
-/** Opens a Paytm UPI payment for the order on the canteen's own merchant account. The amount is the server's total. */
+/** Direct UPI: a UPI link to the configured UPI ID for the server's own total. No outside call, so it can't fail. */
+function startUpiPayment(order: Order): Payment {
+  const store = db();
+  const payee = upiPayee();
+  if (!payee) throw new ApiError(409, "UPI payments aren't set up yet.", "NO_UPI");
+  const attempt = store.payments.filter((p) => p.orderId === order.id).length + 1;
+  const payment: Payment = {
+    id: crypto.randomUUID(), orderId: order.id, provider: "upi", gatewayOrderId: `${order.number}-${attempt}`, mid: "",
+    payeeUpiId: payee.id, amountPaise: order.total * 100, status: "created", method: "upi", createdAt: new Date().toISOString(),
+  };
+  payment.deepLink = upiLink(payee, payment.amountPaise, `AU Food ${order.number}`);
+  store.payments.push(payment);
+  save();
+  return payment;
+}
+
+/** Opens a payment for the order: direct UPI, or Paytm on the canteen's own merchant account. The amount is the server's total. */
 export async function startPayment(order: Order): Promise<Payment> {
+  if (paymentProvider() === "upi") return startUpiPayment(order);
   const store = db();
   const canteen = store.canteens.find((c) => c.id === order.canteenId);
   const creds = canteen && merchantCreds(canteen);
@@ -26,7 +44,7 @@ export async function startPayment(order: Order): Promise<Payment> {
   try {
     const attempt = store.payments.filter((p) => p.orderId === order.id).length + 1;
     const payment: Payment = {
-      id: crypto.randomUUID(), orderId: order.id, gatewayOrderId: `${order.number}-${attempt}`, mid: creds.mid,
+      id: crypto.randomUUID(), orderId: order.id, provider: "paytm", gatewayOrderId: `${order.number}-${attempt}`, mid: creds.mid,
       amountPaise: order.total * 100, status: "created", method: "upi", createdAt: new Date().toISOString(),
     };
     store.payments.push(payment);
@@ -59,7 +77,81 @@ export async function payOrder(customerId: string, orderId: string) {
   if (order.status !== "payment_pending") throw new ApiError(409, "This order is no longer waiting for payment.", "BAD_TRANSITION");
   const current = latestPayment(order.id);
   if (current?.status === "created" && current.deepLink) return current;
+  if (current?.status === "submitted") throw new ApiError(409, "Your payment is being checked. Please wait for the canteen to confirm it.", "ALREADY_SUBMITTED");
   return startPayment(order);
+}
+
+// ---------------------------------------------------------------- direct UPI: reported by the student, confirmed by staff
+
+/** The student reports a UPI payment with its 12-digit reference. Nothing is confirmed until staff see the money. */
+export function submitUpiReference(user: User, orderId: string, utr: string) {
+  const store = db();
+  const order = store.orders.find((o) => o.id === orderId && o.customerId === user.id);
+  const payment = order && latestPayment(order.id);
+  if (!order || !payment) throw new ApiError(404, "Order not found.");
+  if (payment.provider !== "upi") throw new ApiError(409, "This order is paid through Paytm and confirms by itself.", "NOT_UPI");
+  if (order.status !== "payment_pending") throw new ApiError(409, "This order is no longer waiting for payment.", "BAD_TRANSITION");
+  if (payment.status === "submitted") throw new ApiError(409, "Your payment is already being checked.", "ALREADY_SUBMITTED");
+  if (!/^\d{12}$/.test(utr)) throw new ApiError(400, "The UPI reference (UTR) is the 12-digit number in your UPI app's payment details.");
+  // One bank transaction can only ever pay for one order.
+  if (store.payments.some((p) => p.utr === utr && p.id !== payment.id && p.status !== "failed")) {
+    throw new ApiError(409, "This UPI reference has already been used for another order.", "UTR_USED");
+  }
+  payment.status = "submitted";
+  payment.utr = utr;
+  payment.submittedAt = new Date().toISOString();
+  payment.failureReason = undefined;
+  // The money has left the student's account, so the cart has done its job.
+  if (store.carts[user.id]?.canteenId === order.canteenId) delete store.carts[user.id];
+  save();
+  audit({ actorId: user.id, actorName: user.name, action: "payment.upi_submitted", entity: "payment", entityId: payment.id, detail: `UTR ${utr} · ₹${rupees(payment.amountPaise)} · ${order.number}`, canteenId: order.canteenId });
+  publish({ type: "order", canteenId: order.canteenId, customerId: order.customerId, orderId: order.id });
+}
+
+/** Staff check the UPI app or soundbox for the money, then mark it received or not received. */
+export function verifyUpiPayment(staff: User, orderId: string, received: boolean) {
+  const store = db();
+  const order = store.orders.find((o) => o.id === orderId);
+  const payment = order && latestPayment(order.id);
+  if (!order || !payment) throw new ApiError(404, "Order not found.");
+  if (staff.role !== "super_admin" && staff.canteenId !== order.canteenId) throw new ApiError(403, "This order belongs to another canteen.", "WRONG_CANTEEN");
+  if (payment.provider !== "upi" || payment.status !== "submitted" || order.status !== "payment_pending") {
+    throw new ApiError(409, "This payment has already been checked.", "ALREADY_CHECKED");
+  }
+  if (received) {
+    payment.status = "captured";
+    payment.gatewayPaymentId = payment.utr;
+    payment.capturedAt = new Date().toISOString();
+    payment.verifiedBy = staff.name;
+    payment.confirmedVia = "staff";
+    payment.deepLink = undefined;
+    // The cart was emptied when the payment was reported; don't wipe a new one started since.
+    confirmPaidOrder(order, payment, { keepCart: true });
+    audit({ actorId: staff.id, actorName: staff.name, action: "payment.upi_confirmed", entity: "payment", entityId: payment.id, detail: `UTR ${payment.utr} · ₹${rupees(payment.amountPaise)} · ${order.number}`, canteenId: order.canteenId });
+    return order;
+  }
+  payment.status = "failed";
+  payment.failureReason = "Payment not found";
+  store.notifications.push({
+    id: crypto.randomUUID(), userId: order.customerId, orderId: order.id, title: "Payment not found",
+    body: `${order.number}: we couldn't find a payment with UPI reference ${payment.utr}. Check the number or pay again.`, read: false, createdAt: new Date().toISOString(),
+  });
+  save();
+  audit({ actorId: staff.id, actorName: staff.name, action: "payment.upi_declined", entity: "payment", entityId: payment.id, detail: `UTR ${payment.utr} not received · ${order.number}`, canteenId: order.canteenId });
+  publish({ type: "notification", customerId: order.customerId });
+  publish({ type: "order", canteenId: order.canteenId, customerId: order.customerId, orderId: order.id });
+  return order;
+}
+
+/** Reported UPI payments waiting for staff, for one canteen or (no id) all of them. */
+export function paymentsToVerify(canteenId?: string) {
+  const store = db();
+  return store.orders.filter((o) => o.status === "payment_pending" && (!canteenId || o.canteenId === canteenId)).flatMap((o) => {
+    const p = latestPayment(o.id);
+    if (p?.provider !== "upi" || p.status !== "submitted") return [];
+    const canteen = store.canteens.find((c) => c.id === o.canteenId);
+    return [{ orderId: o.id, number: o.number, customerName: o.customerName, canteen: canteen?.name, total: o.total, utr: p.utr, submittedAt: p.submittedAt, items: o.lines.reduce((n, l) => n + l.qty, 0) }];
+  });
 }
 
 // ---------------------------------------------------------------- applying Paytm's answer
@@ -177,7 +269,7 @@ export function handleNotification(params: Record<string, string>, via: "webhook
 
 /** Asks Paytm for the latest status. Spaced out per payment, so a page polling every few seconds can't flood Paytm. */
 export async function refreshPayment(payment: Payment, minGapMs = 5_000) {
-  if (payment.status !== "created" || !payment.deepLink) return;
+  if (payment.provider !== "paytm" || payment.status !== "created" || !payment.deepLink) return;
   if (payment.lastCheckedAt && Date.now() - new Date(payment.lastCheckedAt).getTime() < minGapMs) return;
   payment.lastCheckedAt = new Date().toISOString();
   const order = db().orders.find((o) => o.id === payment.orderId);
@@ -198,7 +290,7 @@ const LATE_GRACE_MS = 15 * 60_000;
 export async function pollPendingPayments() {
   const store = db();
   const windowMs = store.settings.paymentWindowMinutes * 60_000;
-  const open = store.payments.filter((p) => p.status === "created");
+  const open = store.payments.filter((p) => p.provider === "paytm" && p.status === "created");
   for (const payment of open) {
     const age = Date.now() - new Date(payment.createdAt).getTime();
     if (age > windowMs + LATE_GRACE_MS) {
@@ -224,14 +316,16 @@ export function startPaymentPoller() {
     pollPendingPayments().catch((e) => console.error("[paytm poller]", e)).finally(() => { running = false; });
   }, pollSeconds() * 1000);
   g.__aufPoller.unref?.();
-  console.log(`[paytm] ${paytmEnv()} mode; checking unpaid orders every ${pollSeconds()}s`);
+  console.log(paymentProvider() === "upi"
+    ? `[payments] direct UPI to ${upiPayee()?.id ?? "(UPI_ID not set)"}; staff confirm each payment`
+    : `[paytm] ${paytmEnv()} mode; checking unpaid orders every ${pollSeconds()}s`);
 }
 
 /** Demo only: records a paid order without Paytm, for the super admin's lunch-rush button. */
 export function recordDemoPayment(order: Order) {
   const canteen = db().canteens.find((c) => c.id === order.canteenId);
   const payment: Payment = {
-    id: crypto.randomUUID(), orderId: order.id, gatewayOrderId: `${order.number}-1`, mid: canteen?.paytm?.mid ?? "DEMO",
+    id: crypto.randomUUID(), orderId: order.id, provider: paymentProvider(), gatewayOrderId: `${order.number}-1`, mid: canteen?.paytm?.mid ?? "",
     amountPaise: order.total * 100, status: "captured", method: "upi", createdAt: new Date().toISOString(),
     gatewayPaymentId: `DEMO${Date.now()}${crypto.randomInt(1e5, 1e6)}`, utr: String(crypto.randomInt(100000, 999999)) + String(crypto.randomInt(100000, 999999)),
     confirmedVia: "webhook",

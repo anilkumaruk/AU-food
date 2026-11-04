@@ -4,7 +4,8 @@ import { audit, db, resetDb, save } from "@/lib/db";
 import { publish } from "@/lib/events";
 import { ApiError, rateLimit, route } from "@/lib/http";
 import { canteenState, createPendingOrder, processRefund, sweepExpired } from "@/lib/orders";
-import { recordDemoPayment } from "@/lib/payments";
+import { paymentsToVerify, recordDemoPayment } from "@/lib/payments";
+import { paymentProvider, upiPayee } from "@/lib/upi";
 import { paytmEnv } from "@/lib/paytm/config";
 import { recordSettlement, removeSettlement, settlementOrders, settlementReport } from "@/lib/settlements";
 import { canteenView, orderView, report, todaySummary } from "@/lib/views";
@@ -49,6 +50,9 @@ export const GET = route<{ section: string }>(async (req, { section }) => {
         }),
         logs: store.paymentLogs.slice(-150).reverse().map((l) => ({ ...l, canteen: name(l.canteenId) })),
         env: paytmEnv(),
+        provider: paymentProvider(),
+        upiId: upiPayee()?.id ?? null,
+        toVerify: paymentsToVerify(),
         summary: {
           captured: store.payments.filter((p) => p.status === "captured").reduce((s, p) => s + p.amountPaise / 100, 0),
           refunded: store.payments.filter((p) => p.status === "refunded").reduce((s, p) => s + p.amountPaise / 100, 0),

@@ -2,9 +2,9 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Clock, Loader2, QrCode, Smartphone, XCircle } from "lucide-react";
-import { Button, Card, ErrorNote, Spinner } from "@/components/ui";
-import { api, inr, useData, useNow } from "@/lib/client";
+import { ArrowLeft, Check, CheckCircle2, Clock, Copy, Info, Loader2, QrCode, Smartphone, XCircle } from "lucide-react";
+import { Button, Card, ErrorNote, Spinner, inputClass } from "@/components/ui";
+import { api, clock, inr, useData, useNow } from "@/lib/client";
 
 const tappedKey = (id: string) => `auf-upi-opened-${id}`;
 
@@ -112,7 +112,7 @@ export default function PayPage({ params }: { params: Promise<{ id: string }> })
           <Clock className="mx-auto h-10 w-10 text-amber-700" aria-hidden />
           <p className="mt-3 text-xl font-extrabold text-navy-900">{late ? "Payment arrived too late" : "This payment has closed"}</p>
           <p className="mt-1 text-sm text-slate-600">
-            {late ? `Your ${inr(order.total)} reached ${canteen} after the order had closed, so it is being refunded in full.` : `${order.cancelReason ?? order.history.at(-1)?.note ?? "The order was cancelled."} If money left your account, it is refunded automatically.`}
+            {late ? `Your ${inr(order.total)} reached ${canteen} after the order had closed, so it is being refunded in full.` : `${order.cancelReason ?? order.history.at(-1)?.note ?? "The order was cancelled."} ${order.payment?.provider === "upi" ? `If you already paid, show your UPI reference at the ${canteen} counter for a refund.` : "If money left your account, it is refunded automatically."}`}
           </p>
           <Link href="/app/cart"><Button className="mt-4 w-full">Back to cart</Button></Link>
         </Card>
@@ -142,6 +142,8 @@ export default function PayPage({ params }: { params: Promise<{ id: string }> })
       </dl>
     </Card>
   );
+
+  if (pay?.mode === "upi") return <DirectUpi id={id} order={order} header={header} summary={summary} expiresIn={expiresIn} reload={reload} />;
 
   // ⏳ The window is over; the server cancels the order on its next sweep.
   if (timedOut) {
@@ -215,6 +217,115 @@ export default function PayPage({ params }: { params: Promise<{ id: string }> })
       </Card>
       {pay.mock && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><strong>Demo:</strong> Paytm is simulated, so the button opens a pretend UPI app and no money moves.</p>}
       <p className="px-2 pb-2 text-center text-xs text-slate-500">Paid securely through Paytm, straight to {canteen}.</p>
+    </div>
+  );
+}
+
+/** Direct UPI: pay the UPI ID with the amount filled in, then give the 12-digit reference for staff to confirm. */
+function DirectUpi({ id, order, header, summary, expiresIn, reload }: { id: string; order: any; header: React.ReactNode; summary: React.ReactNode; expiresIn: number; reload: () => Promise<unknown> }) {
+  const [utr, setUtr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const pay = order.pay;
+  const payment = order.payment;
+  const digits = utr.replace(/\s/g, "");
+  const mins = Math.max(0, Math.floor(expiresIn / 60_000));
+  const secs = Math.max(0, Math.floor((expiresIn % 60_000) / 1000));
+
+  if (payment?.status === "submitted") {
+    return (
+      <div className="space-y-4 px-4">
+        {header}
+        <Card className="p-6 text-center">
+          <Loader2 className="mx-auto h-10 w-10 animate-spin text-navy-900" aria-hidden />
+          <p className="mt-3 text-xl font-extrabold text-navy-900" role="status">Checking your payment…</p>
+          <p className="mt-1 text-sm text-slate-600">Staff are checking that {inr(order.total)} has arrived. This page updates by itself as soon as they confirm.</p>
+          <dl className="mt-4 space-y-1 rounded-xl bg-slate-50 p-3 text-left text-sm">
+            <div className="flex justify-between gap-3"><dt className="text-slate-500">Amount</dt><dd className="font-semibold tabular-nums">{inr(order.total)}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-slate-500">UPI reference</dt><dd className="font-mono font-semibold">{payment.utr}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-slate-500">Sent at</dt><dd>{clock(payment.submittedAt)}</dd></div>
+          </dl>
+        </Card>
+        {summary}
+        <p className="px-2 text-center text-xs text-slate-500">If nobody confirms in a few minutes, show this screen at the {order.canteen?.name} counter.</p>
+      </div>
+    );
+  }
+
+  if (expiresIn <= 0) {
+    return (
+      <div className="space-y-4 px-4">
+        {header}
+        <Card className="p-6 text-center">
+          <Clock className="mx-auto h-10 w-10 text-amber-700" aria-hidden />
+          <p className="mt-3 text-xl font-extrabold text-navy-900">Payment time is up</p>
+          <p className="mt-1 text-sm text-slate-600">If you already paid, show your UPI reference at the {order.canteen?.name} counter for a refund.</p>
+          <Link href="/app/cart"><Button className="mt-4 w-full">Back to cart</Button></Link>
+        </Card>
+      </div>
+    );
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setFormError(null);
+    try {
+      await api(`/api/orders/${id}`, { body: { op: "utr", utr: digits } });
+      await reload();
+    } catch (err) {
+      setFormError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(pay.upiId);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard needs HTTPS; the UPI ID is on screen to type instead.
+    }
+  };
+
+  return (
+    <div className="space-y-4 px-4">
+      {header}
+      {summary}
+      <Card className="space-y-3 p-5">
+        <p className="text-sm font-semibold text-navy-900"><span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-brand-100 text-xs text-brand-700">1</span>Pay {inr(order.total)} to {pay.payeeName}</p>
+        <a href={pay.deepLink} className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-base font-semibold text-navy-950 transition active:scale-[0.98]">
+          <Smartphone className="h-5 w-5" aria-hidden />Pay {inr(order.total)} with UPI
+        </a>
+        <p className="text-center text-xs text-slate-500">Opens GPay, PhonePe, Paytm, BHIM or any UPI app with the amount filled in.</p>
+        {pay.qr && (
+          <details className="rounded-2xl border border-slate-200">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm font-semibold text-navy-900"><QrCode className="h-4 w-4" aria-hidden />Paying on a laptop? Scan a QR code</summary>
+            <div className="flex flex-col items-center gap-2 p-4 pt-0">
+              <img src={pay.qr} alt={`UPI QR code to pay ${inr(order.total)} to ${pay.payeeName}`} className="h-48 w-48" data-testid="upi-qr" />
+              <p className="text-center text-xs text-slate-500">Scan with any UPI app on your phone. The amount is filled in.</p>
+            </div>
+          </details>
+        )}
+        <button type="button" onClick={copy} className="mx-auto flex min-h-10 items-center gap-2 rounded-lg px-3 font-mono text-sm text-navy-900 hover:bg-slate-50" aria-label={`Copy UPI ID ${pay.upiId}`}>
+          {pay.upiId}{copied ? <Check className="h-4 w-4 text-green-700" aria-hidden /> : <Copy className="h-4 w-4 text-slate-400" aria-hidden />}
+        </button>
+      </Card>
+      <Card className="p-5">
+        <form onSubmit={submit} className="space-y-3">
+          <label htmlFor="utr" className="block text-sm font-semibold text-navy-900"><span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-brand-100 text-xs text-brand-700">2</span>Enter your UPI reference</label>
+          {payment?.status === "failed" && <ErrorNote>We couldn&apos;t find a payment with reference {payment.utr}. Check the number in your UPI app, or pay again.</ErrorNote>}
+          <input id="utr" value={utr} onChange={(e) => setUtr(e.target.value.replace(/[^\d\s]/g, ""))} inputMode="numeric" autoComplete="off" maxLength={15} placeholder="12-digit number" className={`${inputClass} font-mono text-lg tracking-wider`} />
+          <p className="flex items-start gap-1.5 text-xs text-slate-500"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />In your UPI app, open the payment and look for UTR, UPI Ref No. or UPI transaction ID.</p>
+          {formError && <ErrorNote>{formError}</ErrorNote>}
+          <Button type="submit" size="lg" className="w-full" loading={busy} disabled={digits.length !== 12}>I&apos;ve paid</Button>
+        </form>
+      </Card>
+      {pay.demo && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><strong>Demo:</strong> this UPI ID isn&apos;t real, so UPI apps will refuse it and no money moves. Enter any 12 digits as the reference.</p>}
+      <p className="px-2 pb-2 text-center text-xs text-slate-500 tabular-nums">Pay and enter the reference within {mins}:{String(secs).padStart(2, "0")}. Your order goes to the kitchen once the payment is confirmed.</p>
     </div>
   );
 }

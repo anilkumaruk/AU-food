@@ -94,6 +94,19 @@ Students pay each canteen directly, so each canteen holds AU Food's ₹5 platfor
 - **Downloads:** **CSV** downloads the summary. **Orders** downloads every order behind a row, with its Paytm transaction ID and UPI reference.
 - **Weeks** run Monday to Sunday and are for checking along the way. Settlement itself is monthly.
 
+## Payment modes
+
+Set `PAYMENT_PROVIDER` in `.env`:
+
+- **`upi`: direct UPI, free.**
+  - Students pay `UPI_ID` from any UPI app, with the amount filled in, or by scanning the QR code on a laptop.
+  - They then enter the 12-digit UPI reference.
+  - Counter staff, the canteen admin or the super admin check the money in the UPI app or soundbox and tap **Received** under **Check UPI payments**. Only then does the order get its token.
+  - No gateway and no fees, but every payment needs that one tap.
+- **`paytm`: Paytm gateway.** Confirmed automatically, on each canteen's own Paytm merchant account (setup below). Paytm's gateway may charge for UPI, so confirm its rate first.
+
+Tests: `npm run test:upi` for UPI mode, and `npm run test:e2e` with `PAYMENT_PROVIDER=paytm` for Paytm mode.
+
 ## Paytm setup
 
 Settings live in environment variables; [.env.example](.env.example) lists them all.
