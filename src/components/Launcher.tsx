@@ -38,7 +38,7 @@ export function Launcher({ canteens }: { canteens: { slug: string; name: string 
 
       <div className="mt-8 flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
         <BarChart3 className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden />
-        <p>Sales history and customers are sample data. The orders, payments, QR pickups and live updates you trigger here all run on the real backend. Paytm is simulated, with a pretend UPI app, so no money moves.</p>
+        <p>Sales history and customers are sample data. The orders, payments, QR pickups and live updates you trigger here all run on the real backend. No real money moves in the demo.</p>
       </div>
     </section>
   );

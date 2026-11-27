@@ -14,7 +14,7 @@ const groups = z.array(z.object({
 export const itemSchema = z.object({
   name: z.string().trim().min(2, "Enter the item name").max(80),
   description: z.string().trim().max(300).default(""),
-  price: z.number({ invalid_type_error: "Enter a price" }).int("Use a whole rupee price").min(1, "Price must be at least ₹1").max(5000),
+  price: z.number({ error: "Enter a price" }).int("Use a whole rupee price").min(1, "Price must be at least ₹1").max(5000),
   categoryId: z.string().uuid("Choose a category"),
   image: image.default(""),
   isVeg: z.boolean().default(true),

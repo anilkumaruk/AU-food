@@ -135,10 +135,7 @@ export const shortDate = (iso?: string | null) =>
 
 export const dateTime = (iso?: string | null) => (iso ? `${shortDate(iso)}, ${clock(iso)}` : "—");
 
-export const hhmm12 = (hhmm: string) => {
-  const [h, m] = hhmm.split(":").map(Number);
-  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
-};
+export { hhmm12 } from "./format";
 
 export const minutesUntil = (iso: string, now: number) => Math.round((new Date(iso).getTime() - now) / 60_000);
 

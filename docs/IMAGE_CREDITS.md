@@ -44,3 +44,5 @@ Sample menu photos come from Wikipedia and Wikimedia Commons. Licences vary by i
 | vada-pav | https://en.wikipedia.org/wiki/Vada_pav |
 | veg-burger | https://en.wikipedia.org/wiki/Veggie_burger |
 | veg-thali | https://en.wikipedia.org/wiki/Thali |
+
+The larger copies in `public/food/hd/` (1280 px wide) come from the same Wikimedia Commons files listed above, under the same licences.

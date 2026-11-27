@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import { Bell, ChevronRight, Heart, Home, Minus, Plus, Receipt, ShoppingBag, User } from "lucide-react";
 import { api, ClientError, dateTime, inr, useData, useLive } from "@/lib/client";
 import { Button, ErrorNote, Logo, Modal, Toast, VegMark, inputClass } from "./ui";
@@ -15,7 +16,8 @@ interface CustomerCtx {
   setFavourites: (f: string[]) => void;
   toggleFavourite: (id: string) => void;
   openItem: (item: any) => void;
-  quickAdd: (item: any) => Promise<void>;
+  /** Adds one of the item; `from` is the photo to fly into the cart bar. */
+  quickAdd: (item: any, from?: HTMLElement | null) => Promise<void>;
   notify: (title: string, body?: string) => void;
 }
 
@@ -31,7 +33,15 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   const [conflict, setConflict] = useState<{ body: any; message: string } | null>(null);
   const [toast, setToast] = useState<{ title: string; body?: string } | null>(null);
   const [bellOpen, setBellOpen] = useState(false);
+  const [flights, setFlights] = useState<{ id: number; src: string; from: DOMRect }[]>([]);
+  const cartBar = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+
+  // The added dish's photo arcs from its card into the cart bar.
+  const fly = useCallback((el: HTMLElement | null | undefined, src: string) => {
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setFlights((f) => [...f, { id: Date.now() + Math.random(), src, from: el.getBoundingClientRect() }]);
+  }, []);
 
   const seen = useRef<string | null | undefined>(undefined);
   useEffect(() => {
@@ -63,14 +73,14 @@ export function CustomerShell({ children }: { children: ReactNode }) {
 
   const openItem = useCallback((item: any) => setSheet(item), []);
 
-  const quickAdd = useCallback(async (item: any) => {
+  const quickAdd = useCallback(async (item: any, from?: HTMLElement | null) => {
     if (item.groups.length > 0) return setSheet(item);
     try {
-      await add({ itemId: item.id, qty: 1 });
+      if (await add({ itemId: item.id, qty: 1 })) fly(from, item.image);
     } catch (e) {
       setToast({ title: "Couldn't add that item", body: (e as Error).message });
     }
-  }, [add]);
+  }, [add, fly]);
 
   const toggleFavourite = useCallback(async (id: string) => {
     setFavourites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
@@ -101,14 +111,38 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         <main>{children}</main>
       </div>
 
-      {!hideCartBar && cart?.count > 0 && (
-        <div className="fixed inset-x-0 bottom-[68px] z-30 px-3 pb-2">
-          <Link href="/app/cart" className="mx-auto flex max-w-3xl animate-rise items-center justify-between gap-3 rounded-2xl bg-brand-500 px-4 py-3 font-semibold text-navy-950 shadow-lg">
-            <span className="flex min-w-0 items-center gap-2"><ShoppingBag className="h-5 w-5 shrink-0" aria-hidden /><span className="truncate">{cart.count} item{cart.count > 1 ? "s" : ""} · {cart.canteen?.name}</span></span>
-            <span className="flex shrink-0 items-center gap-1">{inr(cart.subtotal)} <ChevronRight className="h-4 w-4" aria-hidden /></span>
-          </Link>
-        </div>
-      )}
+      <AnimatePresence>
+        {!hideCartBar && cart?.count > 0 && (
+          <motion.div ref={cartBar} key="cart-bar" className="fixed inset-x-0 bottom-[68px] z-30 px-3 pb-2" initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 90, opacity: 0 }}>
+            {/* Re-keyed on the count, so the bar gives a little bounce every time something lands in it. */}
+            <motion.div key={cart.count} initial={{ scale: 0.95 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }} className="mx-auto max-w-3xl">
+              <Link href="/app/cart" className="flex items-center justify-between gap-3 rounded-2xl bg-brand-500 px-4 py-3 font-semibold text-navy-950 shadow-lg">
+                <span className="flex min-w-0 items-center gap-2"><ShoppingBag className="h-5 w-5 shrink-0" aria-hidden /><span className="truncate">{cart.count} item{cart.count > 1 ? "s" : ""} · {cart.canteen?.name}</span></span>
+                <span className="flex shrink-0 items-center gap-1">{inr(cart.subtotal)} <ChevronRight className="h-4 w-4" aria-hidden /></span>
+              </Link>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {flights.map((f) => {
+        const bar = cartBar.current?.getBoundingClientRect();
+        const tx = bar ? bar.left + 28 : window.innerWidth / 2 - 20;
+        const ty = bar ? bar.top + 14 : window.innerHeight - 120;
+        return (
+          <motion.img
+            key={f.id}
+            src={f.src}
+            alt=""
+            aria-hidden
+            className="pointer-events-none fixed z-[60] object-cover shadow-xl"
+            initial={{ left: f.from.left, top: f.from.top, width: f.from.width, height: f.from.height, borderRadius: 16, opacity: 1 }}
+            animate={{ left: tx, top: ty, width: 36, height: 36, borderRadius: 999, opacity: 0.4 }}
+            transition={{ left: { duration: 0.7, ease: [0.4, 0, 0.6, 1] }, top: { duration: 0.7, ease: [0.5, -0.5, 0.8, 1] }, default: { duration: 0.7 } }}
+            onAnimationComplete={() => setFlights((all) => all.filter((x) => x.id !== f.id))}
+          />
+        );
+      })}
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid max-w-3xl grid-cols-4">
@@ -128,7 +162,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      {sheet && <ItemSheet item={sheet} onClose={() => setSheet(null)} add={add} />}
+      {sheet && <ItemSheet item={sheet} onClose={() => setSheet(null)} add={add} fly={fly} />}
 
       <Modal open={Boolean(conflict)} onClose={() => setConflict(null)} title="Start a new cart?">
         <p className="text-sm text-slate-600">{conflict?.message} Each order comes from one canteen, so your pickup stays in one place.</p>
@@ -159,7 +193,8 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   );
 }
 
-function ItemSheet({ item, onClose, add }: { item: any; onClose: () => void; add: (b: any) => Promise<boolean> }) {
+function ItemSheet({ item, onClose, add, fly }: { item: any; onClose: () => void; add: (b: any) => Promise<boolean>; fly: (el: HTMLElement | null, src: string) => void }) {
+  const photo = useRef<HTMLImageElement>(null);
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -177,7 +212,7 @@ function ItemSheet({ item, onClose, add }: { item: any; onClose: () => void; add
 
   return (
     <Modal open onClose={onClose} title={item.name}>
-      <img src={item.image} alt={item.name} className="-mt-1 mb-4 h-44 w-full rounded-2xl object-cover" />
+      <img ref={photo} src={item.image.replace(/^\/food\/([^/]+)\.(jpg|png)$/, "/food/hd/$1.jpg")} alt={item.name} className="-mt-1 mb-4 h-44 w-full rounded-2xl object-cover" />
       <div className="flex items-start gap-2">
         <VegMark veg={item.isVeg} />
         <p className="text-sm text-slate-600">{item.description}</p>
@@ -220,7 +255,10 @@ function ItemSheet({ item, onClose, add }: { item: any; onClose: () => void; add
             setBusy(true);
             setError(null);
             try {
-              if (await add({ itemId: item.id, qty, optionIds: picked, instructions: note.trim() || undefined })) onClose();
+              if (await add({ itemId: item.id, qty, optionIds: picked, instructions: note.trim() || undefined })) {
+                fly(photo.current, item.image);
+                onClose();
+              }
             } catch (e) {
               setError((e as Error).message);
             } finally {
@@ -248,13 +286,21 @@ export function Stepper({ qty, onChange, name, compact }: { qty: number; onChang
 
 export function ItemCard({ item, showCanteen }: { item: any; showCanteen?: boolean }) {
   const { cart, setCart, favourites, toggleFavourite, openItem, quickAdd } = useCustomer();
+  const photo = useRef<HTMLImageElement>(null);
   const lines = (cart?.lines ?? []).filter((l: any) => l.itemId === item.id);
   const inCart = lines.reduce((s: number, l: any) => s + l.qty, 0);
   const fav = favourites.includes(item.id);
   return (
-    <article className={`flex gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 ${item.soldOut ? "opacity-70" : ""}`}>
+    <motion.article
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -40px 0px" }}
+      whileHover={{ y: -3, boxShadow: "0 16px 30px -18px rgb(11 31 75 / 0.35)" }}
+      transition={{ type: "spring", stiffness: 260, damping: 26 }}
+      className={`group flex gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 ${item.soldOut ? "opacity-70" : ""}`}
+    >
       <button type="button" onClick={() => openItem(item)} aria-label={`View ${item.name}`} className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-        <img src={item.image} alt="" loading="lazy" className={`h-full w-full object-cover ${item.soldOut ? "grayscale" : ""}`} />
+        <img ref={photo} src={item.image} alt="" loading="lazy" className={`h-full w-full object-cover transition duration-500 group-hover:scale-110 ${item.soldOut ? "grayscale" : ""}`} />
         {item.soldOut && <span className="absolute inset-x-0 bottom-0 bg-navy-950/80 py-0.5 text-center text-[11px] font-semibold text-white">Sold out</span>}
       </button>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -273,10 +319,12 @@ export function ItemCard({ item, showCanteen }: { item: any; showCanteen?: boole
           ) : inCart > 0 && lines.length === 1 ? (
             <Stepper compact qty={inCart} name={item.name} onChange={async (q) => setCart(await api("/api/cart", { body: { op: "setQty", lineId: lines[0].id, qty: q } }))} />
           ) : (
-            <Button size="sm" variant="outline" className="!border-navy-900 min-w-20" onClick={() => quickAdd(item)}>{inCart > 0 ? `${inCart} added +` : "Add"}</Button>
+            <motion.span whileTap={{ scale: 0.88 }} className="inline-block">
+              <Button size="sm" variant="outline" className="!border-navy-900 min-w-20" onClick={() => quickAdd(item, photo.current)}>{inCart > 0 ? `${inCart} added +` : "Add"}</Button>
+            </motion.span>
           )}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }
