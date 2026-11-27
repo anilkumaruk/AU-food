@@ -88,3 +88,46 @@ export function Marquee({ items, className, speed = 40 }: { items: ReactNode[]; 
     </div>
   );
 }
+
+// ------------------------------------------------------------------ cinema pieces
+
+// A tiny SVG noise tile: film grain without an image file.
+const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")`;
+
+/** Moving film grain over a photo. Purely decorative. */
+export function FilmGrain({ opacity = 0.12 }: { opacity?: number }) {
+  return <div aria-hidden className="pointer-events-none absolute -inset-[50%] animate-grain mix-blend-overlay" style={{ backgroundImage: GRAIN, opacity }} />;
+}
+
+/** Darkened corners, like a lens. */
+export function Vignette({ strength = 0.55 }: { strength?: number }) {
+  return <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse at center, transparent 45%, rgb(7 20 51 / ${strength}) 100%)` }} />;
+}
+
+/** Black bars that start closed and slide apart, like a film opening. `rest` is how much bar stays. */
+export function Letterbox({ delay = 0, rest = "0%", duration = 1.2 }: { delay?: number; rest?: string; duration?: number }) {
+  const t = { duration, delay, ease: [0.7, 0, 0.2, 1] as const };
+  return (
+    <>
+      <motion.div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-[#05070d]" initial={{ height: "50%" }} animate={{ height: rest }} transition={t} />
+      <motion.div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-[#05070d]" initial={{ height: "50%" }} animate={{ height: rest }} transition={t} />
+    </>
+  );
+}
+
+/** A title whose letters drop in one after another. */
+export function LetterReveal({ text, className, delay = 0, stagger = 0.04, whenVisible }: { text: string; className?: string; delay?: number; stagger?: number; /** Replay each time it scrolls into view, instead of once on load. */ whenVisible?: boolean }) {
+  const show = { opacity: 1, y: 0, rotateX: 0 };
+  return (
+    <span className={className}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden className="inline-block">
+        {Array.from(text).map((ch, i) => (
+          <motion.span key={i} className="inline-block" initial={{ opacity: 0, y: "0.6em", rotateX: -70 }} {...(whenVisible ? { whileInView: show, viewport: { amount: 0.5 } } : { animate: show })} transition={{ duration: 0.7, delay: delay + i * stagger, ease: [0.2, 0.9, 0.2, 1] }} style={{ transformOrigin: "50% 100%" }}>
+            {ch === " " ? " " : ch}
+          </motion.span>
+        ))}
+      </span>
+    </span>
+  );
+}

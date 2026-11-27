@@ -4,7 +4,9 @@ import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, Circle, Clock, MessageSquareWarning, PartyPopper, RotateCcw, Star, X } from "lucide-react";
+import { motion } from "motion/react";
 import { useCustomer } from "@/components/customer";
+import { LetterReveal } from "@/components/motion";
 import { Button, Card, ErrorNote, Field, Modal, Spinner, StatusBadge, VegMark, inputClass } from "@/components/ui";
 import { api, chime, clock, dateTime, inr, useData } from "@/lib/client";
 
@@ -95,7 +97,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         <Card className={`overflow-hidden ${order.status === "ready" ? "ring-2 ring-green-600" : ""}`}>
           <div className={`p-5 text-center text-white ${order.status === "ready" ? "bg-green-800" : "bg-navy-900"}`}>
             <p className="text-xs font-semibold tracking-widest uppercase opacity-80">Your token</p>
-            <p className="mt-1 text-5xl font-extrabold tracking-tight">{order.token}</p>
+            <p className="mt-1 font-display text-6xl tracking-wider" style={{ perspective: 500 }}><LetterReveal key={order.token} text={order.token} delay={0.2} stagger={0.12} /></p>
             <p className="mt-1.5 flex items-center justify-center gap-1.5 text-sm opacity-90">
               {order.status === "ready" ? `Ready now at ${order.canteen?.name}` : <><Clock className="h-3.5 w-3.5" aria-hidden />Estimated pickup {clock(order.pickupAt)}</>}
             </p>
@@ -119,10 +121,14 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
               const at = order.history.find((h: any) => h.status === step.key)?.at;
               return (
                 <li key={step.key} className="relative flex gap-3 pb-5 last:pb-0">
-                  {i < STEPS.length - 1 && <span aria-hidden className={`absolute top-7 bottom-0 left-[13px] w-0.5 transition-colors duration-500 ${done && i < currentIndex ? "bg-green-700" : "bg-slate-200"}`} />}
-                  <span className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors duration-500 ${done ? "bg-green-700 text-white" : "bg-slate-100 text-slate-400"} ${current && order.status !== "collected" ? "ring-4 ring-green-100" : ""}`}>
+                  {i < STEPS.length - 1 && (
+                    <span aria-hidden className="absolute top-7 bottom-0 left-[13px] w-0.5 overflow-hidden bg-slate-200">
+                      <motion.span className="block h-full w-full origin-top bg-green-700" initial={false} animate={{ scaleY: done && i < currentIndex ? 1 : 0 }} transition={{ duration: 0.7, ease: "easeInOut" }} />
+                    </span>
+                  )}
+                  <motion.span animate={current && order.status !== "collected" ? { scale: [1, 1.15, 1] } : { scale: 1 }} transition={{ duration: 1.6, repeat: current && order.status !== "collected" ? Infinity : 0 }} className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors duration-500 ${done ? "bg-green-700 text-white" : "bg-slate-100 text-slate-400"} ${current && order.status !== "collected" ? "ring-4 ring-green-100" : ""}`}>
                     {done ? <Check className="h-4 w-4" aria-hidden /> : <Circle className="h-2.5 w-2.5" aria-hidden />}
-                  </span>
+                  </motion.span>
                   <div className="min-w-0 flex-1 pt-0.5" aria-current={current ? "step" : undefined}>
                     <p className={`text-sm font-semibold ${done ? "text-navy-900" : "text-slate-500"}`}>{step.label}</p>
                     {current && <p className="text-xs text-slate-600">{step.hint}</p>}

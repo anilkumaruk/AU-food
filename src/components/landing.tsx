@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, Plus, QrCode, Smartphone, Timer } from "lucide-react";
 import { DishFan, type FanDish } from "./DishFan";
-import { Marquee, Reveal, RiseWords, hd } from "./motion";
+import { FilmGrain, Letterbox, LetterReveal, Marquee, Reveal, RiseWords, TiltCard, Vignette, hd } from "./motion";
 import { Logo, VegMark } from "./ui";
 
 export interface LandingDish extends FanDish {
@@ -63,6 +63,10 @@ export function LandingHero({ orderHref, canteens, qr }: { orderHref: string; ca
       </AnimatePresence>
       <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/70 to-navy-950/20" />
       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-navy-950 to-transparent" />
+      <Vignette strength={0.6} />
+      <FilmGrain />
+      {/* Opening titles: the bars part to reveal the hero, like the start of a film. */}
+      <Letterbox delay={0.15} duration={1.3} />
 
       <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-end px-4 pt-28 pb-10 sm:px-6">
         <div className="grid items-end gap-8 lg:grid-cols-[2.2fr_1fr]">
@@ -297,5 +301,80 @@ export function HowItWorks() {
         </ol>
       </div>
     </section>
+  );
+}
+
+// ------------------------------------------------------------------ the canteen reel: scroll down, frames slide sideways
+
+export interface ReelCanteen extends LandingCanteen {
+  dishes: LandingDish[];
+}
+
+export function CanteenReel({ canteens }: { canteens: ReelCanteen[] }) {
+  const ref = useRef<HTMLElement>(null);
+  const n = canteens.length;
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const x = useTransform(scrollYProgress, [0, 1], ["0vw", `-${(n - 1) * 100}vw`]);
+  const [frame, setFrame] = useState(0);
+  useMotionValueEvent(scrollYProgress, "change", (p) => setFrame(Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))))));
+  if (!n) return null;
+
+  return (
+    <section ref={ref} id="reel" aria-label="The canteen reel" className="relative bg-[#05070d] text-white" style={{ height: `${n * 100}vh` }}>
+      <div className="sticky top-0 h-[100svh] overflow-hidden">
+        <motion.div className="flex h-full" style={{ x, width: `${n * 100}vw` }}>
+          {canteens.map((c, i) => <ReelFrame key={c.slug} canteen={c} index={i} total={n} />)}
+        </motion.div>
+        {/* Static letterbox bars, the film counter and a progress line keep it feeling like a projector. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[7%] bg-[#05070d]" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[7%] bg-[#05070d]" />
+        <div className="absolute inset-x-0 bottom-[2%] z-10 mx-auto flex max-w-6xl items-center gap-4 px-4 sm:px-6">
+          <p className="shrink-0 font-display text-lg tracking-widest text-brand-400 tabular-nums" aria-live="polite">0{frame + 1} / 0{n}</p>
+          <div className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/15">
+            <motion.div className="h-full origin-left bg-brand-400" style={{ scaleX: scrollYProgress }} />
+          </div>
+          <p className="hidden shrink-0 text-xs tracking-[0.25em] text-white/60 uppercase sm:block">Keep scrolling</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ReelFrame({ canteen, index, total }: { canteen: ReelCanteen; index: number; total: number }) {
+  return (
+    <article className="relative flex h-full w-screen items-center overflow-hidden" aria-label={`${canteen.name}, ${index + 1} of ${total}`}>
+      <motion.img src={hd(canteen.image)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" initial={{ scale: 1.25 }} whileInView={{ scale: 1.05 }} viewport={{ amount: 0.5 }} transition={{ duration: 2.4, ease: [0.2, 0.8, 0.2, 1] }} />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#05070d]/95 via-[#05070d]/70 to-[#05070d]/25" />
+      <Vignette strength={0.7} />
+      <FilmGrain opacity={0.14} />
+
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
+        <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ amount: 0.6 }} transition={{ duration: 0.9, ease: [0.2, 0.9, 0.2, 1] }}>
+          <p className="flex items-center gap-3 text-xs font-semibold tracking-[0.3em] text-brand-400 uppercase"><span className="h-px w-8 bg-current" aria-hidden />Reel 0{index + 1} · Now serving</p>
+          <h2 className="mt-2 font-display text-[clamp(3.5rem,13vw,9rem)] leading-[0.85] tracking-wide uppercase" style={{ perspective: 800 }}>
+            <LetterReveal text={canteen.name} stagger={0.035} delay={0.2} whenVisible />
+          </h2>
+          <p className="mt-3 max-w-md text-base text-white/85 sm:text-lg">{canteen.tagline}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-white/60"><Clock className="h-4 w-4" aria-hidden />{canteen.hours}</p>
+          <Link href={`/app/canteen/${canteen.slug}`} className="group mt-6 inline-flex items-center gap-3 rounded-full bg-brand-500 py-2 pr-2 pl-5 font-bold text-navy-950 transition hover:bg-brand-400">
+            Open the menu <span className="grid h-9 w-9 place-items-center rounded-full bg-navy-950 text-white transition group-hover:rotate-[-45deg]"><ArrowRight className="h-4 w-4" aria-hidden /></span>
+          </Link>
+        </motion.div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          {canteen.dishes.slice(0, 3).map((d, k) => (
+            <motion.div key={d.id} initial={{ opacity: 0, y: 50, rotate: k === 1 ? 0 : k === 0 ? -6 : 6 }} whileInView={{ opacity: 1, y: k === 1 ? -18 : 0, rotate: k === 1 ? 0 : k === 0 ? -4 : 4 }} viewport={{ amount: 0.5 }} transition={{ delay: 0.2 + k * 0.12, type: "spring", stiffness: 140, damping: 18 }}>
+              <TiltCard max={12} className="overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-sm sm:rounded-3xl sm:p-2">
+                <img src={hd(d.image)} alt="" className="aspect-[3/4] w-full rounded-xl object-cover sm:rounded-2xl" />
+                <div className="px-1 pt-2 pb-1">
+                  <p className="truncate text-xs font-bold sm:text-sm">{d.name}</p>
+                  <p className="text-xs text-brand-400 tabular-nums">₹{d.price}</p>
+                </div>
+              </TiltCard>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </article>
   );
 }

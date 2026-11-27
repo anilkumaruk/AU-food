@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { Launcher } from "@/components/Launcher";
-import { CanteenArches, DishSection, HowItWorks, LandingHero, LandingNav, Specials, type LandingCanteen, type LandingDish } from "@/components/landing";
+import { CanteenArches, CanteenReel, DishSection, HowItWorks, LandingHero, LandingNav, Specials, type LandingCanteen, type LandingDish, type ReelCanteen } from "@/components/landing";
 import { Reveal } from "@/components/motion";
 import { hhmm12 } from "@/lib/format";
 
@@ -39,6 +39,7 @@ export default async function Landing() {
   const onMenu = store.items.filter((i) => i.enabled && !i.soldOut && live.some((c) => c.id === i.canteenId));
   const popular = onMenu.slice().sort((a, b) => b.soldCount - a.soldCount);
   const dishes = popular.slice(0, 10).map(dish);
+  const reel: ReelCanteen[] = live.map((c, i) => ({ ...canteens[i], dishes: popular.filter((x) => x.canteenId === c.id).slice(0, 3).map(dish) }));
   // The best seller from each canteen, then the runners-up, so every kitchen appears.
   const specials = [...live.flatMap((c) => popular.filter((i) => i.canteenId === c.id).slice(0, 1)), ...live.flatMap((c) => popular.filter((i) => i.canteenId === c.id).slice(1, 2))].slice(0, 8).map(dish);
 
@@ -48,6 +49,7 @@ export default async function Landing() {
       <main>
         <LandingHero orderHref={orderHref} canteens={canteens} qr={qr} />
         <CanteenArches canteens={canteens} />
+        <CanteenReel canteens={reel} />
         <DishSection dishes={dishes} />
         <Specials dishes={specials} orderHref={orderHref} />
         <HowItWorks />

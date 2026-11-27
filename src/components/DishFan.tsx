@@ -76,7 +76,7 @@ export function DishFan({ items, size = "lg", action, corner, label = "Dishes" }
         role="group"
         aria-roledescription="carousel"
         aria-label={label}
-        className="relative select-none overflow-hidden"
+        className="relative isolate select-none overflow-hidden"
         style={{ height: S.h + 90, touchAction: "pan-y" }}
         onPanStart={() => { panned.current = true; }}
         onPanEnd={(_, info) => {

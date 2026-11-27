@@ -22,6 +22,15 @@
   --animate-glow: glow 1.6s ease-in-out 4;
   --animate-marquee: marquee 40s linear infinite;
   --animate-kenburns: kenburns 18s ease-in-out infinite alternate;
+  --animate-grain: grain 0.9s steps(6) infinite;
+}
+
+@keyframes grain {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6%, 4%); }
+  40% { transform: translate(5%, -7%); }
+  60% { transform: translate(-3%, 8%); }
+  80% { transform: translate(7%, 2%); }
 }
 
 @keyframes marquee {
@@ -56,6 +65,6 @@ button:not(:disabled) { cursor: pointer; }
 input, select, textarea { font-size: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee, .animate-kenburns { animation: none !important; }
+  .animate-marquee, .animate-kenburns, .animate-grain { animation: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
